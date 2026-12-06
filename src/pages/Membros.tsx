@@ -15,7 +15,7 @@ import { Separator } from '@/components/ui/separator';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { Users, Plus, Trash2, Shield, Music, Pencil, Check, X, Loader2, Phone, BellOff, Search, KeyRound, Eye, EyeOff } from 'lucide-react';
+import { Users, Plus, Trash2, Shield, Music, Pencil, Check, X, Loader2, Phone, BellOff, Search, KeyRound, Eye, EyeOff, Mail, RotateCcw, Copy } from 'lucide-react';
 import { clearPageCache, readPageCache, writePageCache } from '@/lib/pageCache';
 import { Link } from 'react-router-dom';
 
@@ -89,6 +89,7 @@ export default function Membros() {
 
   const [membros, setMembros] = useState<Membro[]>([]);
   const [setores, setSetores] = useState<Setor[]>([]);
+  const [emailsById, setEmailsById] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   
@@ -119,6 +120,10 @@ export default function Membros() {
   const [isUpdatingRole, setIsUpdatingRole] = useState(false);
   const [isUpdatingOC, setIsUpdatingOC] = useState(false);
 
+  // Reset de senha
+  const [isResettingPassword, setIsResettingPassword] = useState(false);
+  const [resetResult, setResetResult] = useState<{ nome: string; senha: string } | null>(null);
+
   // Exclusão de usuário
   const [isDeletingUserId, setIsDeletingUserId] = useState<string | null>(null);
 
@@ -134,6 +139,7 @@ export default function Membros() {
   useEffect(() => {
     if (user && isAdmin) {
       fetchMembros();
+      fetchEmails();
     }
   }, [user, isAdmin]);
 
@@ -219,12 +225,25 @@ export default function Membros() {
     }
   };
 
+  const fetchEmails = async () => {
+    try {
+      const { data, error } = await supabase.functions.invoke('admin-list-emails');
+      if (error) throw error;
+      if (data?.emails) setEmailsById(data.emails);
+    } catch (error) {
+      // Email é informativo; se a função não estiver publicada, a tela segue
+      // funcionando sem ele.
+      console.error('Error fetching emails:', error);
+    }
+  };
+
   const openEditDialog = (membro: Membro) => {
     setSelectedMembro(membro);
     setEditingNome(membro.nome);
     setEditingTelefone(formatarTelefone(membro.telefone));
     setNovaFuncao('');
     setNovoSetorId('');
+    setResetResult(null);
     setIsEditDialogOpen(true);
   };
 
@@ -373,6 +392,40 @@ export default function Membros() {
       });
     } finally {
       setIsUpdatingOC(false);
+    }
+  };
+
+  const handleResetPassword = async () => {
+    if (!selectedMembro) return;
+
+    const confirmed = confirm(
+      `Resetar a senha de ${selectedMembro.nome}? Será gerada uma senha temporária que você repassa à pessoa; ela terá que criar uma nova no primeiro acesso.`,
+    );
+    if (!confirmed) return;
+
+    setIsResettingPassword(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('admin-reset-password', {
+        body: { userId: selectedMembro.id },
+      });
+
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+
+      setResetResult({ nome: selectedMembro.nome, senha: data.temporaryPassword });
+      clearPageCache('membros');
+      fetchMembros();
+      toast({ title: 'Senha resetada!' });
+    } catch (error: any) {
+      toast({
+        title: 'Erro ao resetar senha',
+        description: error.message === 'Failed to send a request to the Edge Function'
+          ? 'A função admin-reset-password ainda não está publicada no Supabase.'
+          : error.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setIsResettingPassword(false);
     }
   };
 
@@ -714,6 +767,20 @@ export default function Membros() {
                   </div>
                 </div>
 
+                {/* E-mail (login) — somente leitura */}
+                <div className="space-y-2">
+                  <Label>E-mail de acesso</Label>
+                  <div className="flex items-center gap-2 rounded-md border bg-muted/40 px-3 h-10">
+                    <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    <span className="truncate text-sm">
+                      {emailsById[selectedMembro.id] || 'E-mail não disponível'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    É o login da pessoa no Harmonic.
+                  </p>
+                </div>
+
                 {/* WhatsApp */}
                 <div className="space-y-2">
                   <Label>WhatsApp</Label>
@@ -824,6 +891,54 @@ export default function Membros() {
                       <p className="text-xs text-muted-foreground">
                         Administrador tem acesso total. "Ordem de Culto" libera a visualização dessa área para quem é apenas membro.
                       </p>
+
+                      {/* Reset de senha */}
+                      <div className="rounded-lg border p-3 space-y-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium">Senha de acesso</p>
+                            <p className="text-xs text-muted-foreground">
+                              Gera uma senha temporária para a pessoa entrar e criar a dela.
+                            </p>
+                          </div>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="shrink-0 gap-2"
+                            onClick={handleResetPassword}
+                            disabled={isResettingPassword}
+                          >
+                            {isResettingPassword ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <RotateCcw className="h-4 w-4" />
+                            )}
+                            Resetar senha
+                          </Button>
+                        </div>
+                        {resetResult && resetResult.nome === selectedMembro.nome && (
+                          <div className="rounded-md bg-primary/5 border border-primary/20 p-3 space-y-2">
+                            <p className="text-xs text-muted-foreground">
+                              Senha temporária de <span className="font-medium">{resetResult.nome}</span> — repasse à pessoa:
+                            </p>
+                            <div className="flex items-center gap-2">
+                              <code className="flex-1 rounded bg-background border px-3 py-2 text-sm font-mono">
+                                {resetResult.senha}
+                              </code>
+                              <Button
+                                variant="outline"
+                                size="icon"
+                                onClick={() => {
+                                  navigator.clipboard?.writeText(resetResult.senha);
+                                  toast({ title: 'Senha copiada!' });
+                                }}
+                              >
+                                <Copy className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </>
                 )}
