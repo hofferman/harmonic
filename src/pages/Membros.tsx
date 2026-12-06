@@ -82,7 +82,7 @@ const getInitials = (name: string) =>
     .slice(0, 2)
     .toUpperCase();
 
-export default function Membros() {
+export function MembrosManager({ embedded = false }: { embedded?: boolean }) {
   const { user, isAdmin, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -588,10 +588,10 @@ export default function Membros() {
     );
   }
 
-  return (
-    <AppLayout>
-      <div className="px-3 py-4 sm:p-4 lg:p-8 max-w-5xl mx-auto space-y-5">
+  const content = (
+    <div className={embedded ? 'space-y-5' : 'px-3 py-4 sm:p-4 lg:p-8 max-w-5xl mx-auto space-y-5'}>
         {/* Header */}
+        {!embedded && (
         <div className="animate-fade-in">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex items-start gap-4">
@@ -615,6 +615,7 @@ export default function Membros() {
             </Link>
           </div>
         </div>
+        )}
 
         {/* Search */}
         <div className="animate-slide-up relative">
@@ -1064,6 +1065,12 @@ export default function Membros() {
           </DialogContent>
         </Dialog>
       </div>
-    </AppLayout>
   );
+
+  if (embedded) return content;
+  return <AppLayout>{content}</AppLayout>;
+}
+
+export default function Membros() {
+  return <MembrosManager />;
 }

@@ -14,6 +14,7 @@ import { clearPageCache } from '@/lib/pageCache';
 import InvitationManagement from '@/components/admin/InvitationManagement';
 import SpotifySettings from '@/components/spotify/SpotifySettings';
 import YouTubeSettings from '@/components/youtube/YouTubeSettings';
+import { MembrosManager } from '@/pages/Membros';
 import {
   Settings,
   Loader2,
@@ -21,6 +22,7 @@ import {
   Building2,
   UserPlus,
   Music,
+  Users,
 } from 'lucide-react';
 
 interface Setor {
@@ -135,9 +137,13 @@ export default function Configuracoes() {
           </div>
         </div>
 
-        <Tabs defaultValue="convites" className="animate-slide-up space-y-5">
+        <Tabs defaultValue="membros" className="animate-slide-up space-y-5">
           <div className="overflow-x-auto pb-1">
             <TabsList className="h-auto w-max min-w-full justify-start rounded-xl p-1 sm:w-auto sm:min-w-0">
+              <TabsTrigger value="membros" className="gap-2 rounded-lg px-4 py-2.5">
+                <Users className="h-4 w-4" />
+                Membros
+              </TabsTrigger>
               <TabsTrigger value="convites" className="gap-2 rounded-lg px-4 py-2.5">
                 <UserPlus className="h-4 w-4" />
                 Novos usuários
@@ -152,6 +158,11 @@ export default function Configuracoes() {
               </TabsTrigger>
             </TabsList>
           </div>
+
+          {/* Tab: Membros (gestão completa de pessoas) */}
+          <TabsContent value="membros" className="mt-0">
+            <MembrosManager embedded />
+          </TabsContent>
 
           {/* Tab: Convites (nova forma de cadastro) */}
           <TabsContent value="convites" className="mt-0">

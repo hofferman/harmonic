@@ -15,7 +15,6 @@ import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import {
   Music2,
   Calendar,
-  Users,
   Music,
   Settings,
   LogOut,
@@ -34,7 +33,6 @@ interface AppLayoutProps {
 const navItems = [
   { href: '/escalas', label: 'Escalas', icon: Calendar, adminOnly: false },
   { href: '/ordens-culto', label: 'Ordem de Culto', icon: ListOrdered, adminOnly: false },
-  { href: '/membros', label: 'Membros', icon: Users, adminOnly: true },
   { href: '/musicas', label: 'Músicas', icon: Music, adminOnly: true },
   { href: '/configuracoes', label: 'Configurações', icon: Settings, adminOnly: true },
 ];
