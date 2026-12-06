@@ -234,7 +234,7 @@ export default function OrdensCulto() {
                     onClick={() => setShowPast(true)}
                   >
                     <History className="w-4 h-4 mr-2" />
-                    Ver {pastOrdens.length} ordem{pastOrdens.length !== 1 && 'ns'} anterior{pastOrdens.length !== 1 && 'es'}
+                    Ver {pastOrdens.length} {pastOrdens.length !== 1 ? 'ordens anteriores' : 'ordem anterior'}
                   </Button>
                 )}
               </CardContent>

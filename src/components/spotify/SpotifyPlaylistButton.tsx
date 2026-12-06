@@ -111,7 +111,7 @@ export default function SpotifyPlaylistButton({
         style={{ borderColor: SPOTIFY_GREEN, color: SPOTIFY_GREEN }}
       >
         <Music className="h-4 w-4" />
-        Conectar Spotify
+        <span className="hidden sm:inline">Conectar Spotify</span>
       </Button>
     );
   }
@@ -135,7 +135,7 @@ export default function SpotifyPlaylistButton({
           >
             <a href={playlistUrl} target="_blank" rel="noopener noreferrer">
               <Music className="h-4 w-4" />
-              Abrir Playlist
+              <span className="hidden sm:inline">Abrir Playlist</span>
               <ExternalLink className="h-3 w-3" />
             </a>
           </Button>
@@ -152,7 +152,7 @@ export default function SpotifyPlaylistButton({
             ) : (
               <RefreshCw className="h-4 w-4" />
             )}
-            Atualizar
+            <span className="hidden sm:inline">Atualizar</span>
           </Button>
         </>
       ) : (
@@ -169,7 +169,7 @@ export default function SpotifyPlaylistButton({
           ) : (
             <Link2 className="h-4 w-4" />
           )}
-          {isSyncing ? 'Criando...' : 'Criar Playlist'}
+          <span className="hidden sm:inline">{isSyncing ? 'Criando...' : 'Criar Playlist'}</span>
         </Button>
       )}
     </div>

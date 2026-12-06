@@ -131,7 +131,7 @@ export default function Configuracoes() {
                 Configurações
               </h1>
               <p className="mt-1 text-sm text-muted-foreground sm:text-base">
-                Convites, ministérios e integrações do sistema
+                Membros, convites, ministérios e integrações
               </p>
             </div>
           </div>
