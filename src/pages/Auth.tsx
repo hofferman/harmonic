@@ -44,13 +44,8 @@ export default function Auth() {
         description: message,
         variant: 'destructive',
       });
-    } else {
-      toast({
-        title: 'Bem-vindo!',
-        description: 'Login realizado com sucesso.',
-      });
     }
-    
+
     setIsLoading(false);
   };
 
