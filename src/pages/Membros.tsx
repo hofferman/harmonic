@@ -10,10 +10,12 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Switch } from '@/components/ui/switch';
+import { Separator } from '@/components/ui/separator';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { Users, Plus, Trash2, Shield, Music, Pencil, Check, X, Loader2, Phone, BellOff, Search, Settings } from 'lucide-react';
+import { Users, Plus, Trash2, Shield, Music, Pencil, Check, X, Loader2, Phone, BellOff, Search, KeyRound, Eye, EyeOff } from 'lucide-react';
 import { clearPageCache, readPageCache, writePageCache } from '@/lib/pageCache';
 import { Link } from 'react-router-dom';
 
@@ -35,6 +37,7 @@ interface Membro {
   created_at: string;
   must_change_password?: boolean;
   role?: 'admin' | 'membro';
+  canViewOrdemCulto?: boolean;
   funcoes: MembroFuncao[];
   setores: Setor[];
 }
@@ -111,7 +114,11 @@ export default function Membros() {
   
   // Toggle avisos
   const [isTogglingAvisos, setIsTogglingAvisos] = useState(false);
-  
+
+  // Perfil (admin/membro) e acesso à Ordem de Culto
+  const [isUpdatingRole, setIsUpdatingRole] = useState(false);
+  const [isUpdatingOC, setIsUpdatingOC] = useState(false);
+
   // Exclusão de usuário
   const [isDeletingUserId, setIsDeletingUserId] = useState<string | null>(null);
 
@@ -168,6 +175,10 @@ export default function Membros() {
         .from('user_roles')
         .select('user_id, role');
 
+      const { data: permissionsData } = await supabase
+        .from('user_permissions')
+        .select('user_id, can_view_ordem_culto');
+
       const { data: setoresData } = await supabase
         .from('setores')
         .select('id, nome')
@@ -188,6 +199,7 @@ export default function Membros() {
         const membrosWithData: Membro[] = profilesData.map(profile => ({
           ...profile,
           role: rolesData?.find(r => r.user_id === profile.id)?.role as 'admin' | 'membro' | undefined,
+          canViewOrdemCulto: permissionsData?.find(p => p.user_id === profile.id)?.can_view_ordem_culto ?? false,
           funcoes: funcoesData?.filter(f => f.profile_id === profile.id).map(f => ({
             id: f.id,
             funcao: f.funcao,
@@ -307,6 +319,60 @@ export default function Membros() {
       toast({ title: 'Erro', description: error.message, variant: 'destructive' });
     } finally {
       setIsTogglingAvisos(false);
+    }
+  };
+
+  const handleChangeRole = async (newRole: 'admin' | 'membro') => {
+    if (!selectedMembro) return;
+    setIsUpdatingRole(true);
+    try {
+      await supabase.from('user_roles').delete().eq('user_id', selectedMembro.id);
+      const { error } = await supabase.from('user_roles').insert({
+        user_id: selectedMembro.id,
+        role: newRole,
+      });
+
+      if (error) throw error;
+
+      toast({ title: 'Perfil de acesso atualizado!' });
+      clearPageCache('membros');
+      fetchMembros();
+      setSelectedMembro({ ...selectedMembro, role: newRole });
+    } catch (error: any) {
+      toast({ title: 'Erro ao atualizar perfil', description: error.message, variant: 'destructive' });
+    } finally {
+      setIsUpdatingRole(false);
+    }
+  };
+
+  const handleToggleOC = async (nextValue: boolean) => {
+    if (!selectedMembro) return;
+    setIsUpdatingOC(true);
+    try {
+      const { error } = await supabase.from('user_permissions').upsert(
+        {
+          user_id: selectedMembro.id,
+          can_view_ordem_culto: nextValue,
+        },
+        { onConflict: 'user_id' },
+      );
+
+      if (error) throw error;
+
+      toast({ title: 'Acesso à Ordem de Culto atualizado!' });
+      clearPageCache('membros');
+      fetchMembros();
+      setSelectedMembro({ ...selectedMembro, canViewOrdemCulto: nextValue });
+    } catch (error: any) {
+      toast({
+        title: 'Erro ao atualizar acesso',
+        description: error.message?.includes('user_permissions')
+          ? 'A estrutura de permissões ainda não foi aplicada no banco. Rode a migration para liberar esse controle.'
+          : error.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setIsUpdatingOC(false);
     }
   };
 
@@ -484,14 +550,14 @@ export default function Membros() {
                   Membros
                 </h1>
                 <p className="text-muted-foreground mt-1">
-                  Gerencie dados, funções e ministérios dos membros
+                  Dados, funções, ministérios e acesso de cada pessoa
                 </p>
               </div>
             </div>
             <Link to="/configuracoes">
               <Button variant="outline" className="gap-2">
-                <Settings className="h-4 w-4" />
-                Convidar / Permissões
+                <Plus className="h-4 w-4" />
+                Convidar pessoas
               </Button>
             </Link>
           </div>
@@ -708,6 +774,58 @@ export default function Membros() {
                       )}
                     </Button>
                   </div>
+                )}
+
+                {/* Perfil de acesso e Ordem de Culto — só admin, não em si mesmo */}
+                {selectedMembro.id !== user?.id && (
+                  <>
+                    <Separator />
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2">
+                        <KeyRound className="h-4 w-4 text-primary" />
+                        <Label>Acesso ao sistema</Label>
+                      </div>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="space-y-1.5">
+                          <span className="text-sm text-muted-foreground">Perfil</span>
+                          <Select
+                            value={selectedMembro.role === 'admin' ? 'admin' : 'membro'}
+                            onValueChange={(value) => handleChangeRole(value as 'admin' | 'membro')}
+                            disabled={isUpdatingRole}
+                          >
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="membro">Membro</SelectItem>
+                              <SelectItem value="admin">Administrador</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-1.5">
+                          <span className="text-sm text-muted-foreground">Ordem de Culto</span>
+                          <div className="flex h-10 items-center justify-between rounded-md border px-3">
+                            <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                              {selectedMembro.canViewOrdemCulto || selectedMembro.role === 'admin' ? (
+                                <Eye className="h-4 w-4" />
+                              ) : (
+                                <EyeOff className="h-4 w-4" />
+                              )}
+                              {selectedMembro.canViewOrdemCulto || selectedMembro.role === 'admin' ? 'Liberado' : 'Bloqueado'}
+                            </span>
+                            <Switch
+                              checked={selectedMembro.canViewOrdemCulto || selectedMembro.role === 'admin'}
+                              onCheckedChange={(checked) => handleToggleOC(checked)}
+                              disabled={isUpdatingOC || selectedMembro.role === 'admin'}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Administrador tem acesso total. "Ordem de Culto" libera a visualização dessa área para quem é apenas membro.
+                      </p>
+                    </div>
+                  </>
                 )}
 
                 {/* Ministérios */}
