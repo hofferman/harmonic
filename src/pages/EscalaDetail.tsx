@@ -119,6 +119,7 @@ export default function EscalaDetail() {
   const [isAddMusicOpen, setIsAddMusicOpen] = useState(false);
   const [selectedMusica, setSelectedMusica] = useState('');
   const [selectedMinistro, setSelectedMinistro] = useState('');
+  const [musicaPopoverOpen, setMusicaPopoverOpen] = useState(false);
 
   // View letra dialog
   const [isLetraDialogOpen, setIsLetraDialogOpen] = useState(false);
@@ -663,27 +664,67 @@ export default function EscalaDetail() {
                     <div className="space-y-4 mt-4">
                       <div className="space-y-2">
                         <Label>Música</Label>
-                        <Select value={selectedMusica} onValueChange={setSelectedMusica}>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Selecione..." />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {allMusicas.map(m => (
-                              <SelectItem key={m.id} value={m.id}>
-                                <div className="flex flex-col">
-                                  <span>{m.titulo} {m.artista && `- ${m.artista}`}</span>
-                                  {(m.ultimaVezTocada || m.ultimoMinistro) && (
-                                    <span className="text-xs text-muted-foreground">
-                                      {m.ultimaVezTocada && `Tocada em ${format(new Date(m.ultimaVezTocada + 'T00:00:00'), "dd/MM/yyyy", { locale: ptBR })}`}
-                                      {m.ultimaVezTocada && m.ultimoMinistro && ' • '}
-                                      {m.ultimoMinistro && `Último ministro: ${m.ultimoMinistro}`}
-                                    </span>
-                                  )}
-                                </div>
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <Popover open={musicaPopoverOpen} onOpenChange={setMusicaPopoverOpen}>
+                          <PopoverTrigger asChild>
+                            <Button
+                              variant="outline"
+                              role="combobox"
+                              aria-expanded={musicaPopoverOpen}
+                              className="w-full justify-between font-normal"
+                            >
+                              <span className="truncate">
+                                {selectedMusica
+                                  ? (() => {
+                                      const m = allMusicas.find(x => x.id === selectedMusica);
+                                      return m ? `${m.titulo}${m.artista ? ` - ${m.artista}` : ''}` : 'Selecione...';
+                                    })()
+                                  : 'Selecione...'}
+                              </span>
+                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                            <Command
+                              filter={(value, search) => {
+                                return value.toLowerCase().includes(search.toLowerCase()) ? 1 : 0;
+                              }}
+                            >
+                              <CommandInput placeholder="Buscar música ou artista..." />
+                              <CommandList>
+                                <CommandEmpty>Nenhuma música encontrada.</CommandEmpty>
+                                <CommandGroup>
+                                  {allMusicas.map(m => (
+                                    <CommandItem
+                                      key={m.id}
+                                      value={`${m.titulo} ${m.artista ?? ''}`}
+                                      onSelect={() => {
+                                        setSelectedMusica(m.id);
+                                        setMusicaPopoverOpen(false);
+                                      }}
+                                    >
+                                      <Check
+                                        className={cn(
+                                          "mr-2 h-4 w-4 shrink-0",
+                                          selectedMusica === m.id ? "opacity-100" : "opacity-0"
+                                        )}
+                                      />
+                                      <div className="flex flex-col">
+                                        <span>{m.titulo} {m.artista && `- ${m.artista}`}</span>
+                                        {(m.ultimaVezTocada || m.ultimoMinistro) && (
+                                          <span className="text-xs text-muted-foreground">
+                                            {m.ultimaVezTocada && `Tocada em ${format(new Date(m.ultimaVezTocada + 'T00:00:00'), "dd/MM/yyyy", { locale: ptBR })}`}
+                                            {m.ultimaVezTocada && m.ultimoMinistro && ' • '}
+                                            {m.ultimoMinistro && `Último ministro: ${m.ultimoMinistro}`}
+                                          </span>
+                                        )}
+                                      </div>
+                                    </CommandItem>
+                                  ))}
+                                </CommandGroup>
+                              </CommandList>
+                            </Command>
+                          </PopoverContent>
+                        </Popover>
                       </div>
                       <div className="space-y-2">
                         <Label>Ministro (opcional)</Label>
