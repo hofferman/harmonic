@@ -453,6 +453,50 @@ export default function Dashboard() {
           </Card>
         </section>
 
+        {!isLoading && minhasEscalas.length > 1 && (
+          <section className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="flex items-center gap-2 text-lg font-semibold">
+                <CalendarDays className="h-5 w-5 text-primary" />
+                Próximos compromissos
+              </h2>
+              <Button variant="ghost" size="sm" onClick={() => navigate('/escalas')}>
+                Ver todas
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {minhasEscalas.slice(1).map((item) => {
+                const short = formatShortDate(item.escala.data);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => navigate(`/escalas/${item.escala.id}`)}
+                    className="flex items-center gap-4 rounded-xl border bg-card px-4 py-3 text-left shadow-sm transition hover:border-primary/40 hover:shadow-md"
+                  >
+                    <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <span className="text-lg font-bold leading-none">{short.day}</span>
+                      <span className="text-[10px] uppercase">{short.month}</span>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium">{item.escala.titulo}</p>
+                      <p className="truncate text-sm text-muted-foreground capitalize">{short.weekday}</p>
+                      <div className="mt-1 flex flex-wrap gap-1.5">
+                        <Badge variant="secondary" className="gap-1 text-xs">
+                          <UserRound className="h-3 w-3" />
+                          {formatEscalaMembroRole(item)}
+                        </Badge>
+                      </div>
+                    </div>
+                    <Badge variant="outline" className="shrink-0">{getDaysUntil(item.escala.data)}</Badge>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
       </div>
     </AppLayout>
   );

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useYouTube } from '@/hooks/useYouTube';
 import { useToast } from '@/hooks/use-toast';
+import { useConfirm } from '@/hooks/useConfirm';
 import { supabase } from '@/integrations/supabase/client';
 import { Loader2, CheckCircle, XCircle, ExternalLink, Unlink, Youtube } from 'lucide-react';
 
@@ -13,6 +14,7 @@ const YOUTUBE_RED = '#FF0000';
 export default function YouTubeSettings() {
   const { isConnected, isLoading, startAuth, refreshConnection } = useYouTube();
   const { toast } = useToast();
+  const confirm = useConfirm();
   
   const [youtubeChannelId, setYoutubeChannelId] = useState<string | null>(null);
   const [youtubeChannelName, setYoutubeChannelName] = useState<string | null>(null);
@@ -54,7 +56,11 @@ export default function YouTubeSettings() {
   };
 
   const handleDisconnect = async () => {
-    if (!confirm('Tem certeza que deseja desconectar o YouTube? As playlists criadas não serão deletadas.')) {
+    if (!(await confirm({
+      title: 'Desconectar o YouTube?',
+      description: 'As playlists já criadas não serão deletadas. Você poderá reconectar quando quiser.',
+      confirmText: 'Desconectar',
+    }))) {
       return;
     }
 

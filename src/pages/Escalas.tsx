@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { useConfirm } from '@/hooks/useConfirm';
 import { format, isPast, isToday, isTomorrow, startOfDay } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import {
@@ -70,6 +71,7 @@ export default function Escalas() {
   const { user, isAdmin, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const confirm = useConfirm();
 
   const [escalas, setEscalas] = useState<Escala[]>([]);
   const [setores, setSetores] = useState<Setor[]>([]);
@@ -380,7 +382,11 @@ export default function Escalas() {
   const handleDeleteEscala = async (escalaId: string, e: React.MouseEvent) => {
     e.stopPropagation();
 
-    if (!confirm('Tem certeza que deseja excluir esta escala?')) return;
+    if (!(await confirm({
+      title: 'Excluir escala?',
+      description: 'A escala e todos os seus escalados e músicas serão removidos. Esta ação não pode ser desfeita.',
+      confirmText: 'Excluir',
+    }))) return;
 
     const previousEscalas = escalas;
     const nextEscalas = escalas.filter((escala) => escala.id !== escalaId);

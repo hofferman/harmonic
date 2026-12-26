@@ -11,7 +11,7 @@ export default function Index() {
 
   useEffect(() => {
     if (!isLoading && user) {
-      navigate('/escalas');
+      navigate('/dashboard');
     }
   }, [user, isLoading, navigate]);
 

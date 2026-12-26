@@ -21,7 +21,8 @@ import {
   Menu,
   ChevronRight,
   ListOrdered,
-  MoreHorizontal
+  MoreHorizontal,
+  LayoutDashboard
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ThemeToggle } from '@/components/ThemeToggle';
@@ -31,6 +32,7 @@ interface AppLayoutProps {
 }
 
 const navItems = [
+  { href: '/dashboard', label: 'Início', icon: LayoutDashboard, adminOnly: false },
   { href: '/escalas', label: 'Escalas', icon: Calendar, adminOnly: false },
   { href: '/ordens-culto', label: 'Ordem de Culto', icon: ListOrdered, adminOnly: false },
   { href: '/musicas', label: 'Músicas', icon: Music, adminOnly: true },
@@ -64,7 +66,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
     return !item.adminOnly || isAdmin;
   });
   const primaryMobileItems = filteredNavItems.filter((item) =>
-    ['/escalas', '/ordens-culto'].includes(item.href),
+    ['/dashboard', '/escalas', '/ordens-culto'].includes(item.href),
   );
   const hasMobileBottomNav = isAdmin || primaryMobileItems.length > 1;
 

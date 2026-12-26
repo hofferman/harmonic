@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { useConfirm } from '@/hooks/useConfirm';
 import {
   Mail,
   Phone,
@@ -54,6 +55,7 @@ const formatarTelefone = (tel?: string | null): string => {
 
 export default function InvitationManagement() {
   const { toast } = useToast();
+  const confirm = useConfirm();
 
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -236,9 +238,12 @@ export default function InvitationManagement() {
   const handleDeleteInvitation = async (invitation: Invitation) => {
     if (invitation.accepted_at) return; // Can't delete accepted invitations
     
-    const confirmed = window.confirm(
-      `Cancelar o convite para ${invitation.nome}?`
-    );
+    const confirmed = await confirm({
+      title: 'Cancelar convite?',
+      description: `O convite para ${invitation.nome} será cancelado.`,
+      confirmText: 'Cancelar convite',
+      cancelText: 'Voltar',
+    });
     if (!confirmed) return;
 
     setDeletingId(invitation.id);

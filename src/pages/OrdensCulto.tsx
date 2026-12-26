@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { useConfirm } from '@/hooks/useConfirm';
 import { format, startOfDay } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { ListOrdered, Plus, ChevronRight, Trash2, History, ChevronDown, Calendar, FileText } from 'lucide-react';
@@ -22,6 +23,7 @@ export default function OrdensCulto() {
   const { user, isAdmin, canViewOrdensCulto, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const confirm = useConfirm();
 
   const [ordens, setOrdens] = useState<OrdemCultoWithEscala[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -81,7 +83,11 @@ export default function OrdensCulto() {
 
   const handleDelete = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!confirm('Tem certeza que deseja excluir esta ordem de culto?')) return;
+    if (!(await confirm({
+      title: 'Excluir ordem de culto?',
+      description: 'Esta ordem de culto será removida permanentemente. Esta ação não pode ser desfeita.',
+      confirmText: 'Excluir',
+    }))) return;
 
     try {
       const { error } = await supabase.from('ordens_culto').delete().eq('id', id);

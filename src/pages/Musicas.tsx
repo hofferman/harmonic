@@ -14,6 +14,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { useConfirm } from '@/hooks/useConfirm';
 import { Music, Plus, Trash2, ExternalLink, Edit2, FileText, Check, ChevronsUpDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { clearPageCache, readPageCache, writePageCache } from '@/lib/pageCache';
@@ -32,6 +33,7 @@ export default function Musicas() {
   const { user, isAdmin, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const confirm = useConfirm();
 
   const [musicas, setMusicas] = useState<Musica[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -202,7 +204,11 @@ export default function Musicas() {
   };
 
   const handleDelete = async (musicaId: string) => {
-    if (!confirm('Tem certeza que deseja excluir esta música?')) return;
+    if (!(await confirm({
+      title: 'Excluir música?',
+      description: 'Esta música será removida do repertório. Esta ação não pode ser desfeita.',
+      confirmText: 'Excluir',
+    }))) return;
 
     try {
       const { error } = await supabase.from('musicas').delete().eq('id', musicaId);

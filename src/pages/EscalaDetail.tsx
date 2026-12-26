@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Skeleton } from '@/components/ui/skeleton';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { useConfirm } from '@/hooks/useConfirm';
 import { format, isToday, isPast } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { 
@@ -21,6 +22,7 @@ import {
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { SearchableSelect } from '@/components/ui/searchable-select';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { formatEscalaMembroRole } from '@/lib/escalaFormat';
@@ -98,6 +100,7 @@ export default function EscalaDetail() {
   const { user, isAdmin, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const confirm = useConfirm();
 
   const [escala, setEscala] = useState<Escala | null>(null);
   const [membros, setMembros] = useState<EscalaMembro[]>([]);
@@ -348,7 +351,11 @@ export default function EscalaDetail() {
   };
 
   const handleRemoveMember = async (membroId: string) => {
-    if (!confirm('Remover este membro da escala?')) return;
+    if (!(await confirm({
+      title: 'Remover membro?',
+      description: 'Este membro será removido da escala.',
+      confirmText: 'Remover',
+    }))) return;
 
     try {
       const { error } = await supabase.from('escala_membros').delete().eq('id', membroId);
@@ -411,7 +418,11 @@ export default function EscalaDetail() {
   };
 
   const handleRemoveMusic = async (escalaMusica: string) => {
-    if (!confirm('Remover esta música da escala?')) return;
+    if (!(await confirm({
+      title: 'Remover música?',
+      description: 'Esta música será removida do repertório desta escala.',
+      confirmText: 'Remover',
+    }))) return;
 
     try {
       const { error } = await supabase.from('escala_musicas').delete().eq('id', escalaMusica);
@@ -728,18 +739,15 @@ export default function EscalaDetail() {
                       </div>
                       <div className="space-y-2">
                         <Label>Ministro (opcional)</Label>
-                        <Select value={selectedMinistro} onValueChange={setSelectedMinistro}>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Selecione quem vai ministrar..." />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {membros.map(m => (
-                              <SelectItem key={m.profile_id} value={m.profile_id}>
-                                {m.profile.nome}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <SearchableSelect
+                          ariaLabel="Selecionar ministro"
+                          value={selectedMinistro}
+                          onValueChange={setSelectedMinistro}
+                          placeholder="Selecione quem vai ministrar..."
+                          searchPlaceholder="Buscar pessoa..."
+                          emptyText="Nenhuma pessoa encontrada."
+                          options={membros.map(m => ({ value: m.profile_id, label: m.profile.nome }))}
+                        />
                       </div>
                       <p className="text-sm text-muted-foreground">
                         Não encontrou? <Button variant="link" className="p-0 h-auto" onClick={() => navigate('/musicas')}>
@@ -963,18 +971,15 @@ export default function EscalaDetail() {
                       </div>
                       <div className="space-y-2">
                         <Label>Voluntário</Label>
-                        <Select value={selectedProfile} onValueChange={setSelectedProfile}>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Selecione..." />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {availableProfiles.map(p => (
-                              <SelectItem key={p.id} value={p.id}>
-                                {p.nome}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <SearchableSelect
+                          ariaLabel="Selecionar voluntário"
+                          value={selectedProfile}
+                          onValueChange={setSelectedProfile}
+                          placeholder="Selecione..."
+                          searchPlaceholder="Buscar voluntário..."
+                          emptyText="Nenhum voluntário encontrado."
+                          options={availableProfiles.map(p => ({ value: p.id, label: p.nome }))}
+                        />
                       </div>
                       <div className="space-y-2">
                         <Label>Função</Label>

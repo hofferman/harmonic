@@ -15,6 +15,7 @@ import { Separator } from '@/components/ui/separator';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { useConfirm } from '@/hooks/useConfirm';
 import { Users, Plus, Trash2, Shield, Music, Pencil, Check, X, Loader2, Phone, BellOff, Search, KeyRound, Eye, EyeOff, Mail, RotateCcw, Copy } from 'lucide-react';
 import { clearPageCache, readPageCache, writePageCache } from '@/lib/pageCache';
 import { Link } from 'react-router-dom';
@@ -86,6 +87,7 @@ export function MembrosManager({ embedded = false }: { embedded?: boolean }) {
   const { user, isAdmin, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const confirm = useConfirm();
 
   const [membros, setMembros] = useState<Membro[]>([]);
   const [setores, setSetores] = useState<Setor[]>([]);
@@ -398,9 +400,12 @@ export function MembrosManager({ embedded = false }: { embedded?: boolean }) {
   const handleResetPassword = async () => {
     if (!selectedMembro) return;
 
-    const confirmed = confirm(
-      `Resetar a senha de ${selectedMembro.nome}? Será gerada uma senha temporária que você repassa à pessoa; ela terá que criar uma nova no primeiro acesso.`,
-    );
+    const confirmed = await confirm({
+      title: `Resetar senha de ${selectedMembro.nome}?`,
+      description: 'Será gerada uma senha temporária que você repassa à pessoa; ela terá que criar uma nova no primeiro acesso.',
+      confirmText: 'Resetar senha',
+      destructive: false,
+    });
     if (!confirmed) return;
 
     setIsResettingPassword(true);
@@ -526,9 +531,11 @@ export function MembrosManager({ embedded = false }: { embedded?: boolean }) {
   const handleDeleteUser = async (membro: Membro) => {
     if (membro.id === user?.id) return;
 
-    const confirmed = confirm(
-      `Excluir o usuário ${membro.nome}? Esta ação remove o login e os dados vinculados a este membro.`,
-    );
+    const confirmed = await confirm({
+      title: `Excluir ${membro.nome}?`,
+      description: 'Esta ação remove o login e os dados vinculados a este membro. Não pode ser desfeita.',
+      confirmText: 'Excluir',
+    });
 
     if (!confirmed) return;
 

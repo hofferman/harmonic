@@ -21,7 +21,7 @@ export default function Auth() {
 
   useEffect(() => {
     if (user && profile) {
-      navigate(profile.must_change_password ? '/change-password' : '/escalas');
+      navigate(profile.must_change_password ? '/change-password' : '/dashboard');
     }
   }, [user, profile, navigate]);
 

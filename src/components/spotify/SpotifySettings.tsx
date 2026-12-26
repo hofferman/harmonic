@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useSpotify } from '@/hooks/useSpotify';
 import { useToast } from '@/hooks/use-toast';
+import { useConfirm } from '@/hooks/useConfirm';
 import { supabase } from '@/integrations/supabase/client';
 import { Loader2, Music, CheckCircle, XCircle, ExternalLink, Unlink } from 'lucide-react';
 
@@ -14,6 +15,7 @@ const SPOTIFY_BLACK = '#191414';
 export default function SpotifySettings() {
   const { isConnected, isLoading, startAuth, refreshConnection } = useSpotify();
   const { toast } = useToast();
+  const confirm = useConfirm();
   
   const [spotifyUserId, setSpotifyUserId] = useState<string | null>(null);
   const [expiresAt, setExpiresAt] = useState<string | null>(null);
@@ -53,7 +55,11 @@ export default function SpotifySettings() {
   };
 
   const handleDisconnect = async () => {
-    if (!confirm('Tem certeza que deseja desconectar o Spotify? As playlists criadas não serão deletadas.')) {
+    if (!(await confirm({
+      title: 'Desconectar o Spotify?',
+      description: 'As playlists já criadas não serão deletadas. Você poderá reconectar quando quiser.',
+      confirmText: 'Desconectar',
+    }))) {
       return;
     }
 

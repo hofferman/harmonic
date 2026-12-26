@@ -11,6 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { SearchableSelect } from '@/components/ui/searchable-select';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,6 +20,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { useConfirm } from '@/hooks/useConfirm';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import {
@@ -98,6 +100,7 @@ export default function OrdemCultoEditor() {
   const navigate = useNavigate();
   const { user, isAdmin, canViewOrdensCulto, isLoading: authLoading } = useAuth();
   const { toast } = useToast();
+  const confirm = useConfirm();
 
   // Ordem state
   const [ordem, setOrdem] = useState<OrdemCulto | null>(null);
@@ -421,7 +424,11 @@ export default function OrdemCultoEditor() {
   };
 
   const handleRemoveBloco = async (blocoId: string) => {
-    if (!confirm('Remover este bloco?')) return;
+    if (!(await confirm({
+      title: 'Remover este bloco?',
+      description: 'O bloco e seu conteúdo serão removidos desta ordem de culto.',
+      confirmText: 'Remover',
+    }))) return;
 
     try {
       const { error } = await supabase
@@ -931,25 +938,25 @@ export default function OrdemCultoEditor() {
               {isAdmin && (
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
                   <Label className="text-sm text-muted-foreground whitespace-nowrap">Escala vinculada:</Label>
-                  <Select
+                  <SearchableSelect
+                    ariaLabel="Selecionar escala vinculada"
+                    className="w-full sm:w-72"
                     value={escalaId || 'none'}
                     onValueChange={(v) => {
                       setEscalaId(v === 'none' ? null : v);
                       setHasUnsavedChanges(true);
                     }}
-                  >
-                    <SelectTrigger className="w-full sm:w-72">
-                      <SelectValue placeholder="Selecione uma escala..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">Nenhuma</SelectItem>
-                      {escalas.map(e => (
-                        <SelectItem key={e.id} value={e.id}>
-                          {e.titulo} ({format(new Date(e.data + 'T00:00:00'), 'dd/MM/yyyy')})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    placeholder="Selecione uma escala..."
+                    searchPlaceholder="Buscar escala..."
+                    emptyText="Nenhuma escala encontrada."
+                    options={[
+                      { value: 'none', label: 'Nenhuma' },
+                      ...escalas.map(e => ({
+                        value: e.id,
+                        label: `${e.titulo} (${format(new Date(e.data + 'T00:00:00'), 'dd/MM/yyyy')})`,
+                      })),
+                    ]}
+                  />
                 </div>
               )}
             </div>
