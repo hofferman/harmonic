@@ -12,7 +12,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { clearPageCache } from '@/lib/pageCache';
 import InvitationManagement from '@/components/admin/InvitationManagement';
-import SpotifySettings from '@/components/spotify/SpotifySettings';
 import { MembrosManager } from '@/pages/Membros';
 import {
   Settings,
@@ -243,10 +242,9 @@ export default function Configuracoes() {
             </div>
           </TabsContent>
 
-          {/* Tab: Integrações (Spotify) */}
+          {/* Tab: Integrações (YouTube) */}
           <TabsContent value="integracoes" className="mt-0">
             <div className="grid gap-5 lg:grid-cols-2">
-              <SpotifySettings />
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
