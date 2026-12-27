@@ -25,6 +25,26 @@ interface YouTubePlaylistButtonProps {
   onSyncComplete?: () => void;
 }
 
+// Guarda a assinatura do repertório que originou a última playlist, por escala.
+// Persistir sobrevive às remontagens do componente (a página recarrega os dados
+// e desmonta/monta o botão a cada edição) e a reloads do navegador.
+const BASELINE_KEY = (escalaId: string) => `yt_playlist_sig:${escalaId}`;
+
+function readBaseline(escalaId: string): string | null {
+  try {
+    return localStorage.getItem(BASELINE_KEY(escalaId));
+  } catch {
+    return null;
+  }
+}
+function writeBaseline(escalaId: string, sig: string) {
+  try {
+    localStorage.setItem(BASELINE_KEY(escalaId), sig);
+  } catch {
+    /* ignore */
+  }
+}
+
 export default function YouTubePlaylistButton({
   escalaId,
   repertoireSignature = '',
@@ -38,8 +58,6 @@ export default function YouTubePlaylistButton({
   const [isLoadingInfo, setIsLoadingInfo] = useState(true);
   const [isAutoRebuilding, setIsAutoRebuilding] = useState(false);
 
-  // Controle do rebuild automático
-  const baselineRef = useRef<string | null>(null); // assinatura no momento em que a info carregou
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const runBuild = useCallback(
@@ -48,6 +66,8 @@ export default function YouTubePlaylistButton({
 
       if (result.success) {
         setPlaylistUrl(result.playlistUrl || null);
+        // marca este repertório como já refletido na playlist
+        writeBaseline(escalaId, repertoireSignature);
 
         if (!opts.silent) {
           let description = `${result.videosFound} música(s) na playlist`;
@@ -74,10 +94,10 @@ export default function YouTubePlaylistButton({
       }
       return false;
     },
-    [buildPlaylist, escalaId, onSyncComplete, toast],
+    [buildPlaylist, escalaId, onSyncComplete, repertoireSignature, toast],
   );
 
-  // Carrega a URL já existente e fixa a assinatura-base do repertório.
+  // Carrega a URL já existente.
   useEffect(() => {
     let active = true;
     (async () => {
@@ -85,7 +105,6 @@ export default function YouTubePlaylistButton({
       const info = await getPlaylistInfo(escalaId);
       if (!active) return;
       if (info?.youtube_playlist_url) setPlaylistUrl(info.youtube_playlist_url);
-      baselineRef.current = repertoireSignature;
       setIsLoadingInfo(false);
     })();
     return () => {
@@ -94,29 +113,37 @@ export default function YouTubePlaylistButton({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [escalaId]);
 
-  // Regeneração automática quando o repertório muda (com debounce).
+  // Regeneração automática quando o repertório difere do que originou a playlist.
   useEffect(() => {
     if (!autoRebuild || isLoadingInfo) return;
-    // baseline ainda não definida, ou nada mudou
-    if (baselineRef.current === null || repertoireSignature === baselineRef.current) return;
+
+    const baseline = readBaseline(escalaId);
+
+    // Primeira vez (sem baseline): adota a assinatura atual sem regenerar,
+    // para não disparar logo que a tela abre.
+    if (baseline === null) {
+      writeBaseline(escalaId, repertoireSignature);
+      return;
+    }
+
+    if (repertoireSignature === baseline) return;
 
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(async () => {
-      // Sem músicas: não gera (evita playlist vazia).
       if (!repertoireSignature) {
-        baselineRef.current = repertoireSignature;
+        // repertório ficou vazio: nada a gerar, só atualiza baseline
+        writeBaseline(escalaId, repertoireSignature);
         return;
       }
       setIsAutoRebuilding(true);
-      const ok = await runBuild({ silent: false });
-      if (ok) baselineRef.current = repertoireSignature;
+      await runBuild({ silent: true });
       setIsAutoRebuilding(false);
     }, AUTO_REBUILD_DELAY_MS);
 
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [repertoireSignature, autoRebuild, isLoadingInfo, runBuild]);
+  }, [repertoireSignature, autoRebuild, isLoadingInfo, escalaId, runBuild]);
 
   const busy = isSyncing || isAutoRebuilding;
 
