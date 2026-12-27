@@ -2,12 +2,18 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { useYouTube } from '@/hooks/useYouTube';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Youtube, ExternalLink } from 'lucide-react';
+import { Loader2, Youtube, ExternalLink, ChevronDown, RefreshCw } from 'lucide-react';
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 // YouTube brand color
 const YOUTUBE_RED = '#FF0000';
@@ -156,43 +162,79 @@ export default function YouTubePlaylistButton({
     );
   }
 
-  return (
-    <div className="flex items-center gap-2">
+  // Sem playlist ainda: botão único que gera.
+  if (!playlistUrl) {
+    return (
       <Button
         variant="outline"
         size="sm"
         onClick={() => runBuild({ silent: false })}
         disabled={busy}
         className="gap-2"
-        style={{ borderColor: playlistUrl ? YOUTUBE_RED : undefined }}
       >
         {busy ? (
           <Loader2 className="h-4 w-4 animate-spin" />
         ) : (
-          <Youtube className="h-4 w-4" style={{ color: playlistUrl ? YOUTUBE_RED : undefined }} />
+          <Youtube className="h-4 w-4" />
         )}
         <span className="hidden sm:inline">
-          {isAutoRebuilding ? 'Atualizando…' : playlistUrl ? 'Atualizar playlist' : 'Criar playlist'}
+          {isAutoRebuilding ? 'Atualizando…' : 'Criar playlist'}
         </span>
       </Button>
+    );
+  }
 
-      {playlistUrl && (
+  // Playlist existe: botão ÚNICO — o clique ABRE a playlist (função do antigo
+  // ícone de link, agora unificada). O menu (⌄) guarda o "atualizar manual".
+  return (
+    <div className="inline-flex items-center rounded-md border border-input" style={{ borderColor: YOUTUBE_RED }}>
+      <a
+        href={playlistUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex h-9 items-center gap-2 rounded-l-md px-3 text-sm font-medium hover:bg-accent hover:text-accent-foreground"
+      >
+        {busy ? (
+          <Loader2 className="h-4 w-4 animate-spin" />
+        ) : (
+          <Youtube className="h-4 w-4" style={{ color: YOUTUBE_RED }} />
+        )}
+        <span className="hidden sm:inline">
+          {isAutoRebuilding ? 'Atualizando…' : 'Playlist'}
+        </span>
+      </a>
+      <DropdownMenu>
         <Tooltip>
           <TooltipTrigger asChild>
-            <a
-              href={playlistUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center h-9 w-9 rounded-md border border-input bg-background hover:bg-accent hover:text-accent-foreground"
-            >
-              <ExternalLink className="h-4 w-4" style={{ color: YOUTUBE_RED }} />
-            </a>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                disabled={busy}
+                aria-label="Opções da playlist"
+                className="inline-flex h-9 w-8 items-center justify-center rounded-r-md border-l hover:bg-accent hover:text-accent-foreground disabled:opacity-50"
+                style={{ borderColor: YOUTUBE_RED }}
+              >
+                <ChevronDown className="h-4 w-4" />
+              </button>
+            </DropdownMenuTrigger>
           </TooltipTrigger>
           <TooltipContent>
-            <p>Abrir playlist no YouTube</p>
+            <p>Opções da playlist</p>
           </TooltipContent>
         </Tooltip>
-      )}
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem asChild>
+            <a href={playlistUrl} target="_blank" rel="noopener noreferrer">
+              <ExternalLink className="h-4 w-4 mr-2" />
+              Abrir no YouTube
+            </a>
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => runBuild({ silent: false })} disabled={busy}>
+            <RefreshCw className="h-4 w-4 mr-2" />
+            Atualizar agora
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }
