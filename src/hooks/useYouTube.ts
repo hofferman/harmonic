@@ -1,129 +1,32 @@
-import { useState, useEffect, useCallback } from 'react';
-import { supabase, SUPABASE_URL } from '@/integrations/supabase/client';
+import { useState } from 'react';
+import { SUPABASE_URL } from '@/integrations/supabase/client';
+import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 
-interface YouTubePlaylist {
-  youtube_playlist_id: string | null;
-  youtube_playlist_url: string | null;
-}
-
-interface SyncResult {
+interface BuildResult {
   success: boolean;
-  playlistId?: string;
   playlistUrl?: string;
   videosFound?: number;
+  viaLink?: number;
+  viaBusca?: number;
   videosNotFound?: string[];
   error?: string;
-  needsAuth?: boolean;
 }
 
 export function useYouTube() {
   const { session, isAdmin } = useAuth();
-  const [isConnected, setIsConnected] = useState<boolean | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
 
-  // Check if YouTube is connected (tokens exist)
-  const checkConnection = useCallback(async () => {
-    if (!session) {
-      setIsConnected(false);
-      setIsLoading(false);
-      return;
-    }
-
-    try {
-      const { data, error } = await supabase
-        .from('youtube_tokens')
-        .select('id, expires_at')
-        .limit(1)
-        .maybeSingle();
-
-      if (error) {
-        // Table might not exist yet or RLS denies access
-        console.log('YouTube tokens check:', error.message);
-        setIsConnected(false);
-      } else {
-        setIsConnected(!!data);
-      }
-    } catch (err) {
-      setIsConnected(false);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [session]);
-
-  useEffect(() => {
-    checkConnection();
-  }, [checkConnection]);
-
-  // Start OAuth flow
-  const startAuth = async (): Promise<{ authUrl: string } | { error: string }> => {
-    if (!session?.access_token) {
-      return { error: 'Você precisa estar logado.' };
-    }
-
-    try {
-      const response = await fetch(`${SUPABASE_URL}/functions/v1/youtube-auth-start`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session.access_token}`,
-        },
-      });
-
-      const data = await response.json();
-      
-      if (!response.ok) {
-        return { error: data.error || 'Erro ao iniciar autenticação' };
-      }
-
-      return { authUrl: data.authUrl };
-    } catch (err) {
-      return { error: 'Erro de conexão ao iniciar autenticação' };
-    }
-  };
-
-  // Handle OAuth callback
-  const handleCallback = async (code: string): Promise<{ success: boolean; error?: string }> => {
-    if (!session?.access_token) {
-      return { success: false, error: 'Você precisa estar logado.' };
-    }
-
-    try {
-      const response = await fetch(`${SUPABASE_URL}/functions/v1/youtube-auth-callback`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({ code }),
-      });
-
-      const data = await response.json();
-      
-      if (!response.ok) {
-        return { success: false, error: data.error || 'Erro ao processar callback' };
-      }
-
-      // Refresh connection status
-      await checkConnection();
-      
-      return { success: true };
-    } catch (err) {
-      return { success: false, error: 'Erro de conexão ao processar callback' };
-    }
-  };
-
-  // Sync playlist for an escala
-  const syncPlaylist = async (escalaId: string): Promise<SyncResult> => {
+  // Monta (ou atualiza) a playlist do YouTube para uma escala.
+  // Usa o link cadastrado na música quando é do YouTube; senão, busca pública sem API.
+  const buildPlaylist = async (escalaId: string): Promise<BuildResult> => {
     if (!session?.access_token) {
       return { success: false, error: 'Você precisa estar logado.' };
     }
 
     setIsSyncing(true);
-
     try {
-      const response = await fetch(`${SUPABASE_URL}/functions/v1/youtube-playlist-sync`, {
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/youtube-playlist-build`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -133,38 +36,36 @@ export function useYouTube() {
       });
 
       const data = await response.json();
-      
+
       if (!response.ok) {
-        return { 
-          success: false, 
-          error: data.error || 'Erro ao sincronizar playlist',
-          needsAuth: data.needsAuth,
-        };
+        return { success: false, error: data.error || 'Erro ao montar a playlist' };
       }
 
       return {
         success: true,
-        playlistId: data.playlistId,
         playlistUrl: data.playlistUrl,
         videosFound: data.videosFound,
+        viaLink: data.viaLink,
+        viaBusca: data.viaBusca,
         videosNotFound: data.videosNotFound,
       };
     } catch (err) {
-      return { success: false, error: 'Erro de conexão ao sincronizar playlist' };
+      return { success: false, error: 'Erro de conexão ao montar a playlist' };
     } finally {
       setIsSyncing(false);
     }
   };
 
-  // Get playlist info for an escala
-  const getPlaylistInfo = async (escalaId: string): Promise<YouTubePlaylist | null> => {
+  // Info da playlist já gerada para uma escala (se existir).
+  const getPlaylistInfo = async (
+    escalaId: string,
+  ): Promise<{ youtube_playlist_url: string | null } | null> => {
     try {
       const { data, error } = await supabase
         .from('escala_playlists')
-        .select('youtube_playlist_id, youtube_playlist_url')
+        .select('youtube_playlist_url')
         .eq('escala_id', escalaId)
         .maybeSingle();
-
       if (error || !data) return null;
       return data;
     } catch {
@@ -173,14 +74,9 @@ export function useYouTube() {
   };
 
   return {
-    isConnected,
-    isLoading,
-    isSyncing,
     isAdmin,
-    startAuth,
-    handleCallback,
-    syncPlaylist,
+    isSyncing,
+    buildPlaylist,
     getPlaylistInfo,
-    refreshConnection: checkConnection,
   };
 }

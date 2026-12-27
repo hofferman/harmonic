@@ -13,7 +13,6 @@ import { useToast } from '@/hooks/use-toast';
 import { clearPageCache } from '@/lib/pageCache';
 import InvitationManagement from '@/components/admin/InvitationManagement';
 import SpotifySettings from '@/components/spotify/SpotifySettings';
-import YouTubeSettings from '@/components/youtube/YouTubeSettings';
 import { MembrosManager } from '@/pages/Membros';
 import {
   Settings,
@@ -23,6 +22,7 @@ import {
   UserPlus,
   Music,
   Users,
+  Youtube,
 } from 'lucide-react';
 
 interface Setor {
@@ -243,11 +243,31 @@ export default function Configuracoes() {
             </div>
           </TabsContent>
 
-          {/* Tab: Integrações (Spotify, YouTube) */}
+          {/* Tab: Integrações (Spotify) */}
           <TabsContent value="integracoes" className="mt-0">
             <div className="grid gap-5 lg:grid-cols-2">
               <SpotifySettings />
-              <YouTubeSettings />
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Youtube className="h-5 w-5" style={{ color: '#FF0000' }} />
+                    YouTube
+                  </CardTitle>
+                  <CardDescription>Playlists automáticas do repertório</CardDescription>
+                </CardHeader>
+                <CardContent className="text-sm text-muted-foreground space-y-2">
+                  <p>
+                    Não precisa conectar conta. Em cada escala, o botão
+                    {' '}<span className="font-medium text-foreground">Criar playlist</span>{' '}
+                    gera um link do YouTube com o repertório na ordem.
+                  </p>
+                  <p>
+                    Cada música usa o link cadastrado (quando é do YouTube); as demais são
+                    buscadas automaticamente. Dica: preencha o campo de link das músicas para
+                    garantir o vídeo certo.
+                  </p>
+                </CardContent>
+              </Card>
             </div>
           </TabsContent>
         </Tabs>
