@@ -657,6 +657,8 @@ export default function EscalaDetail() {
                     />
                     <YouTubePlaylistButton 
                       escalaId={escala.id}
+                      repertoireSignature={musicas.map(m => m.musica.id).join(',')}
+                      autoRebuild
                     />
                   </>
                 )}
