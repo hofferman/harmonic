@@ -135,6 +135,7 @@ export default function EscalaDetail() {
   const [editArtista, setEditArtista] = useState('');
   const [editTom, setEditTom] = useState('');
   const [editLink, setEditLink] = useState('');
+  const [editMinistro, setEditMinistro] = useState('');
   const [isEditingSaving, setIsEditingSaving] = useState(false);
   const [artistaPopoverOpen, setArtistaPopoverOpen] = useState(false);
 
@@ -155,6 +156,7 @@ export default function EscalaDetail() {
     setEditArtista(escalaMusica.musica.artista || '');
     setEditTom(escalaMusica.musica.tom || '');
     setEditLink(escalaMusica.musica.link || '');
+    setEditMinistro(escalaMusica.ministro_id || '');
     setIsEditMusicOpen(true);
   };
 
@@ -502,7 +504,15 @@ export default function EscalaDetail() {
         .eq('id', editingEscalaMusica.musica.id);
 
       if (error) throw error;
-      
+
+      // ministro é por-escala: fica em escala_musicas, não na música global
+      const { error: ministroError } = await supabase
+        .from('escala_musicas')
+        .update({ ministro_id: editMinistro || null })
+        .eq('id', editingEscalaMusica.id);
+
+      if (ministroError) throw ministroError;
+
       toast({ title: 'Música atualizada!' });
       setIsEditMusicOpen(false);
       fetchEscalaData();
@@ -1223,6 +1233,18 @@ export default function EscalaDetail() {
                     placeholder="YouTube, Cifra..."
                   />
                 </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Ministro (opcional)</Label>
+                <SearchableSelect
+                  ariaLabel="Selecionar ministro"
+                  value={editMinistro}
+                  onValueChange={setEditMinistro}
+                  placeholder="Selecione quem vai ministrar..."
+                  searchPlaceholder="Buscar pessoa..."
+                  emptyText="Nenhuma pessoa encontrada."
+                  options={membros.map(m => ({ value: m.profile_id, label: m.profile.nome }))}
+                />
               </div>
               <Button
                 className="w-full"
