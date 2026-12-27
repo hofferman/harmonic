@@ -1141,12 +1141,13 @@ export default function EscalaDetail() {
             </DialogHeader>
             <div className="space-y-4 mt-4">
               <div className="space-y-2">
-                <Label htmlFor="edit-titulo">Título *</Label>
+                <Label htmlFor="edit-titulo">Nome da música</Label>
                 <Input
                   id="edit-titulo"
                   value={editTitulo}
-                  onChange={(e) => setEditTitulo(e.target.value)}
-                  placeholder="Nome da música"
+                  readOnly
+                  disabled
+                  className="bg-muted text-muted-foreground cursor-not-allowed"
                 />
               </div>
               <div className="space-y-2">
